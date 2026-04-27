@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agente Digital IA — Misiones de Habilidades</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f14;
+    --surface: #181a24;
+    --surface2: #1f2130;
+    --border: #2e3048;
+    --teal: #00c9a7;
+    --teal-dim: #005a4c;
+    --amber: #f0a500;
+    --amber-dim: #5a3c00;
+    --coral: #ff6b6b;
+    --coral-dim: #5a1a1a;
+    --purple: #9b7fe8;
+    --purple-dim: #2a1f5a;
+    --text: #e8eaf2;
+    --text-muted: #7a7f9a;
+    --text-dim: #3e4263;
+    --green: #4cdc7a;
+    --green-dim: #0d3020;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── SCANLINE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ─── SCREEN SECTIONS ─── */
+  .screen { display: none; min-height: 100vh; padding: 20px; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .screen.active-block { display: block; }
+
+  /* ─── INTRO ─── */
+  #screen-intro {
+    text-align: center;
+    background: radial-gradient(ellipse at 50% 0%, #1a1d33 0%, var(--bg) 70%);
+  }
+
+  .logo-badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--teal);
+    border: 1px solid var(--teal-dim);
+    padding: 6px 16px;
+    border-radius: 20px;
+    margin-bottom: 28px;
+    text-transform: uppercase;
+    animation: pulse-border 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-border {
+    0%, 100% { border-color: var(--teal-dim); }
+    50% { border-color: var(--teal); }
+  }
+
+  .main-title {
+    font-size: clamp(36px, 6vw, 72px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  .main-title span { color: var(--teal); }
+
+  .subtitle {
+    font-size: 18px;
+    color: var(--text-muted);
+    margin-bottom: 48px;
+    max-width: 500px;
+    line-height: 1.6;
+  }
+
+  .mission-cards-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 48px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .mission-preview {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    width: 180px;
+    text-align: left;
+    transition: border-color 0.2s;
+  }
+  .mission-preview:hover { border-color: var(--teal); }
+
+  .mission-preview .num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--teal);
+    margin-bottom: 8px;
+  }
+  .mission-preview .ico {
+    font-size: 28px;
+    margin-bottom: 10px;
+  }
+  .mission-preview h3 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .mission-preview p { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+
+  .btn-primary {
+    background: var(--teal);
+    color: #001a14;
+    border: none;
+    padding: 16px 40px;
+    border-radius: 12px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .btn-primary:hover { opacity: 0.9; transform: scale(1.02); }
+  .btn-primary:active { transform: scale(0.98); }
+
+  /* ─── HUD ─── */
+  .hud {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    background: rgba(14,15,20,0.95);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+  .hud.visible { display: flex; }
+
+  .hud-left { display: flex; align-items: center; gap: 16px; }
+  .hud-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--teal);
+    font-weight: 700;
+  }
+  .hud-mission {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .xp-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .xp-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--amber);
+  }
+  .xp-bar {
+    width: 140px;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .xp-fill {
+    height: 100%;
+    background: var(--amber);
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+
+  /* ─── MISSION WRAPPER ─── */
+  .mission-wrapper {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 90px 20px 60px;
+  }
+
+  .mission-header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  .mission-badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--amber);
+    border: 1px solid var(--amber-dim);
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+  .mission-title {
+    font-size: clamp(24px, 4vw, 38px);
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+  .mission-desc {
+    font-size: 15px;
+    color: var(--text-muted);
+    max-width: 550px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* ─── PROGRESS DOTS ─── */
+  .progress-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 36px;
+  }
+  .dot {
+    width: 32px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--surface2);
+    transition: background 0.3s;
+  }
+  .dot.done { background: var(--teal); }
+  .dot.active { background: var(--amber); }
+
+  /* ─── CARD GRID ─── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+  .card:hover { border-color: #4a4e6a; }
+
+  /* ─── MISSION 1: BUILD PROMPT ─── */
+  .goal-box {
+    background: var(--purple-dim);
+    border: 1px solid var(--purple);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .goal-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+  .goal-text { font-size: 14px; line-height: 1.5; }
+  .goal-text strong { color: var(--purple); font-weight: 700; }
+
+  .ingredients-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .ingredient {
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .ingredient:hover { border-color: #5a5e7a; transform: translateY(-2px); }
+  .ingredient.selected {
+    border-color: var(--teal);
+    background: rgba(0,201,167,0.08);
+  }
+  .ingredient .ing-icon { font-size: 22px; margin-bottom: 6px; }
+  .ingredient .ing-name { font-size: 12px; font-weight: 700; color: var(--teal); margin-bottom: 4px; }
+  .ingredient .ing-hint { font-size: 11px; color: var(--text-muted); line-height: 1.3; }
+
+  .prompt-preview {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+    min-height: 90px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-muted);
+    position: relative;
+  }
+  .prompt-preview .part {
+    display: inline;
+  }
+  .prompt-preview .part.context { color: var(--purple); }
+  .prompt-preview .part.task { color: var(--teal); }
+  .prompt-preview .part.format { color: var(--amber); }
+  .prompt-preview .part.example { color: var(--coral); }
+  .prompt-preview .part.restriction { color: var(--green); }
+
+  .prompt-quality {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .quality-label { font-size: 13px; color: var(--text-muted); }
+  .quality-bar {
+    flex: 1;
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .quality-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s ease, background 0.4s ease;
+  }
+  .quality-stars { font-size: 16px; }
+
+  /* ─── MISSION 2: COMPARE PROMPTS ─── */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .prompt-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .prompt-card:hover { border-color: #5a5e7a; transform: scale(1.01); }
+  .prompt-card.selected-bad {
+    border-color: var(--coral);
+    background: rgba(255,107,107,0.05);
+  }
+  .prompt-card.selected-good {
+    border-color: var(--teal);
+    background: rgba(0,201,167,0.05);
+  }
+  .prompt-card.revealed-good {
+    border-color: var(--teal);
+    background: rgba(0,201,167,0.08);
+  }
+  .prompt-card.revealed-bad {
+    border-color: var(--coral);
+    background: rgba(255,107,107,0.08);
+  }
+
+  .prompt-letter {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .prompt-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+  .prompt-result {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: none;
+  }
+  .prompt-result.show { display: block; }
+
+  .result-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .result-label.good { color: var(--teal); }
+  .result-label.bad { color: var(--coral); }
+
+  .feedback-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: none;
+    animation: slide-up 0.3s ease;
+  }
+  .feedback-box.show { display: block; }
+
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .feedback-icon { font-size: 24px; margin-bottom: 8px; }
+  .feedback-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .feedback-text { font-size: 14px; color: var(--text-muted); line-height: 1.5; }
+
+  .compare-task-label {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .task-chip {
+    display: inline-block;
+    background: var(--purple-dim);
+    border: 1px solid var(--purple);
+    color: var(--purple);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .task-desc { font-size: 14px; color: var(--text-muted); }
+
+  /* ─── MISSION 3: PRIVACY SORT ─── */
+  .sort-area {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .drop-zone {
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    min-height: 200px;
+    transition: border-color 0.2s;
+  }
+  .drop-zone.zone-safe { border-color: var(--teal-dim); }
+  .drop-zone.zone-danger { border-color: var(--coral-dim); }
+  .drop-zone.drag-over-safe { border-color: var(--teal); background: rgba(0,201,167,0.05); }
+  .drop-zone.drag-over-danger { border-color: var(--coral); background: rgba(255,107,107,0.05); }
+
+  .zone-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .zone-icon { font-size: 18px; }
+  .zone-title { font-size: 14px; font-weight: 700; }
+  .zone-safe .zone-title { color: var(--teal); }
+  .zone-danger .zone-title { color: var(--coral); }
+
+  .info-cards-pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+
+  .info-chip {
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: grab;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+  }
+  .info-chip:hover { border-color: #5a5e7a; transform: scale(1.04); }
+  .info-chip.dragging { opacity: 0.4; transform: scale(0.95); cursor: grabbing; }
+  .info-chip.placed { display: none; }
+
+  .placed-chip {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    animation: pop-in 0.2s ease;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .placed-chip:hover { opacity: 0.7; }
+
+  @keyframes pop-in {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .placed-chip.correct { border-left: 3px solid var(--teal); }
+  .placed-chip.incorrect { border-left: 3px solid var(--coral); }
+
+  .btn-check {
+    background: transparent;
+    color: var(--amber);
+    border: 2px solid var(--amber);
+    padding: 12px 32px;
+    border-radius: 10px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: block;
+    margin: 0 auto;
+  }
+  .btn-check:hover { background: rgba(240,165,0,0.1); }
+
+  /* ─── RESULTS ─── */
+  .score-reveal {
+    text-align: center;
+  }
+  .score-circle {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 4px solid var(--teal);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+  .score-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--teal);
+  }
+  .score-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .achievements {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 24px 0;
+  }
+  .achievement {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-align: center;
+    min-width: 130px;
+    animation: pop-in 0.3s ease both;
+  }
+  .achievement .ach-icon { font-size: 28px; margin-bottom: 6px; }
+  .achievement .ach-title { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+  .achievement .ach-desc { font-size: 11px; color: var(--text-muted); }
+
+  .tip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    margin: 24px 0;
+    text-align: left;
+  }
+  .tip-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .tip-card .tip-icon { font-size: 20px; margin-bottom: 8px; }
+  .tip-card .tip-text { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+  .tip-card .tip-text strong { color: var(--text); }
+
+  /* ─── NAV BUTTONS ─── */
+  .nav-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 12px 28px;
+    border-radius: 10px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: #5a5e7a; color: var(--text); }
+
+  /* ─── MISSION COMPLETE TOAST ─── */
+  .toast {
+    position: fixed;
+    top: 70px; right: 20px;
+    background: var(--teal-dim);
+    border: 1px solid var(--teal);
+    border-radius: 12px;
+    padding: 14px 20px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    z-index: 200;
+    animation: slide-in-right 0.3s ease;
+  }
+  .toast.show { display: flex; }
+
+  @keyframes slide-in-right {
+    from { transform: translateX(60px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  .toast-icon { font-size: 20px; }
+  .toast-text { font-size: 14px; font-weight: 700; color: var(--teal); }
+  .toast-sub { font-size: 12px; color: var(--text-muted); }
+
+  /* ─── STEP COUNTER ─── */
+  .step-counter {
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .step-counter span {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .step-counter strong { color: var(--amber); }
+
+  /* ─── SELECTIONS ─── */
+  .btn-next {
+    background: var(--teal);
+    color: #001a14;
+    border: none;
+    padding: 13px 36px;
+    border-radius: 10px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: none;
+  }
+  .btn-next:hover { opacity: 0.9; transform: scale(1.02); }
+  .btn-next.show { display: inline-block; }
+
+  /* ─── compare nav  ─── */
+  .m2-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .m2-nav button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .m2-nav button:hover { border-color: var(--amber); color: var(--amber); }
+  .m2-nav .q-counter {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* ─── typing cursor ─── */
+  .cursor { display: inline-block; width: 2px; height: 1em; background: var(--teal); animation: blink 1s step-end infinite; vertical-align: text-bottom; margin-left: 2px; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ─── Checklist reveal ─── */
+  .checklist { list-style: none; text-align: left; max-width: 400px; margin: 0 auto 20px; }
+  .checklist li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: color 0.3s;
+  }
+  .checklist li.done { color: var(--teal); }
+  .checklist li .check { font-size: 16px; }
+
+  /* Legenda ingredientes */
+  .legend {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+  .legend-item {
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- ─── INTRO SCREEN ─── -->
+<div id="screen-intro" class="screen active">
+  <div class="logo-badge">🛡 Habilidades Digitales · Serie IA</div>
+  <h1 class="main-title">Agente<br><span>Digital IA</span></h1>
+  <p class="subtitle">Completá 3 misiones para dominar el uso responsable de la inteligencia artificial.</p>
+
+  <div class="mission-cards-row">
+    <div class="mission-preview">
+      <div class="num">MISIÓN 01</div>
+      <div class="ico">🏗️</div>
+      <h3>Construye tu Prompt</h3>
+      <p>Aprendé a armar instrucciones claras y efectivas.</p>
+    </div>
+    <div class="mission-preview">
+      <div class="num">MISIÓN 02</div>
+      <div class="ico">⚖️</div>
+      <h3>¿Cuál prompt gana?</h3>
+      <p>Comparás dos prompts y descubrís cuál da mejores resultados.</p>
+    </div>
+    <div class="mission-preview">
+      <div class="num">MISIÓN 03</div>
+      <div class="ico">🔐</div>
+      <h3>Agente de Privacidad</h3>
+      <p>Decidís qué información es seguro compartir con una IA.</p>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="startGame()">▶ Comenzar misiones</button>
+</div>
+
+<!-- ─── HUD ─── -->
+<div class="hud" id="hud">
+  <div class="hud-left">
+    <div class="hud-title">AGENTE DIGITAL IA</div>
+    <div class="hud-mission" id="hud-mission">Misión 1</div>
+  </div>
+  <div class="xp-bar-wrap">
+    <div class="xp-label">XP <span id="xp-num">0</span></div>
+    <div class="xp-bar"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- ─── TOAST ─── -->
+<div class="toast" id="toast">
+  <div class="toast-icon">⭐</div>
+  <div>
+    <div class="toast-text" id="toast-text">+50 XP</div>
+    <div class="toast-sub" id="toast-sub">¡Buen trabajo!</div>
+  </div>
+</div>
+
+<!-- ─── MISSION 1 SCREEN ─── -->
+<div id="screen-m1" class="screen active-block" style="display:none">
+  <div class="mission-wrapper">
+    <div class="progress-dots">
+      <div class="dot active" id="dot1"></div>
+      <div class="dot" id="dot2"></div>
+      <div class="dot" id="dot3"></div>
+    </div>
+    <div class="mission-header">
+      <div class="mission-badge">⚡ Misión 01</div>
+      <h2 class="mission-title">Construye tu Prompt</h2>
+      <p class="mission-desc">Un buen prompt tiene ingredientes clave. Seleccioná los elementos para construir una instrucción efectiva para la IA.</p>
+    </div>
+
+    <!-- GOAL -->
+    <div class="goal-box">
+      <div class="goal-icon">🎯</div>
+      <div class="goal-text">
+        <strong>Tu objetivo:</strong> Querés que la IA te ayude a escribir una historia corta de aventuras para niños de 8 años, en formato de párrafos cortos, sin mencionar violencia.
+      </div>
+    </div>
+
+    <div class="legend" id="m1-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div> Contexto</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div> Tarea</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div> Formato</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--coral)"></div> Ejemplo</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Restricción</div>
+    </div>
+
+    <!-- INGREDIENTS -->
+    <div class="ingredients-grid" id="ingredients-grid"></div>
+
+    <!-- PREVIEW -->
+    <div class="prompt-preview" id="prompt-preview">
+      <span style="color:var(--text-dim)">Seleccioná ingredientes para construir tu prompt...</span>
+    </div>
+
+    <!-- QUALITY BAR -->
+    <div class="prompt-quality">
+      <div class="quality-label">Calidad:</div>
+      <div class="quality-bar"><div class="quality-fill" id="quality-fill" style="width:0%;background:var(--coral)"></div></div>
+      <div class="quality-stars" id="quality-stars">☆☆☆☆☆</div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-next show" id="m1-btn" onclick="finishM1()">Evaluar mi prompt →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MISSION 2 SCREEN ─── -->
+<div id="screen-m2" class="screen active-block" style="display:none">
+  <div class="mission-wrapper">
+    <div class="progress-dots">
+      <div class="dot done"></div>
+      <div class="dot active"></div>
+      <div class="dot"></div>
+    </div>
+    <div class="mission-header">
+      <div class="mission-badge">⚖️ Misión 02</div>
+      <h2 class="mission-title">¿Cuál Prompt Gana?</h2>
+      <p class="mission-desc">Dos personas le dan instrucciones distintas a la IA para la misma tarea. ¿Cuál creés que da mejor resultado? Elegí y descubrí por qué.</p>
+    </div>
+
+    <div class="m2-nav">
+      <button onclick="m2Prev()">← Anterior</button>
+      <div class="q-counter">Pregunta <strong id="m2-q-num">1</strong> de <strong>4</strong></div>
+      <button onclick="m2Next()">Siguiente →</button>
+    </div>
+
+    <div class="compare-task-label">
+      <div class="task-chip" id="m2-task-chip">TAREA</div>
+      <div class="task-desc" id="m2-task-desc"></div>
+    </div>
+
+    <div class="compare-grid">
+      <div class="prompt-card" id="card-a" onclick="m2Pick('a')">
+        <div class="prompt-letter">PROMPT A</div>
+        <div class="prompt-text" id="pa-text"></div>
+        <div class="prompt-result" id="pa-result">
+          <div class="result-label" id="pa-label"></div>
+          <div id="pa-result-text"></div>
+        </div>
+      </div>
+      <div class="prompt-card" id="card-b" onclick="m2Pick('b')">
+        <div class="prompt-letter">PROMPT B</div>
+        <div class="prompt-text" id="pb-text"></div>
+        <div class="prompt-result" id="pb-result">
+          <div class="result-label" id="pb-label"></div>
+          <div id="pb-result-text"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="feedback-box" id="m2-feedback">
+      <div class="feedback-icon" id="fb-icon"></div>
+      <div class="feedback-title" id="fb-title"></div>
+      <div class="feedback-text" id="fb-text"></div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-next" id="m2-btn" onclick="m2Continue()">Continuar →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MISSION 3 SCREEN ─── -->
+<div id="screen-m3" class="screen active-block" style="display:none">
+  <div class="mission-wrapper">
+    <div class="progress-dots">
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot active"></div>
+    </div>
+    <div class="mission-header">
+      <div class="mission-badge">🔐 Misión 03</div>
+      <h2 class="mission-title">Agente de Privacidad</h2>
+      <p class="mission-desc">Arrastrá cada tarjeta a la zona correcta. ¿Qué información está bien compartir con una IA, y qué no?</p>
+    </div>
+
+    <div class="info-cards-pool" id="chips-pool"></div>
+
+    <div class="sort-area">
+      <div class="drop-zone zone-safe" id="zone-safe"
+        ondragover="onDragOver(event,'safe')" ondrop="onDrop(event,'safe')" ondragleave="onDragLeave('safe')">
+        <div class="zone-header">
+          <div class="zone-icon">✅</div>
+          <div class="zone-title">Puedo compartir</div>
+        </div>
+        <div id="placed-safe"></div>
+      </div>
+      <div class="drop-zone zone-danger" id="zone-danger"
+        ondragover="onDragOver(event,'danger')" ondrop="onDrop(event,'danger')" ondragleave="onDragLeave('danger')">
+        <div class="zone-header">
+          <div class="zone-icon">🚫</div>
+          <div class="zone-title">No compartir</div>
+        </div>
+        <div id="placed-danger"></div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-check" id="m3-btn" onclick="checkM3()">✔ Verificar clasificación</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── FINAL SCREEN ─── -->
+<div id="screen-final" class="screen">
+  <div class="mission-wrapper" style="text-align:center">
+    <div style="font-size:48px;margin-bottom:16px">🏆</div>
+    <div class="mission-badge" style="margin-bottom:16px">MISIONES COMPLETADAS</div>
+    <h2 class="mission-title">¡Sos un Agente Digital!</h2>
+    <p class="mission-desc" style="margin-bottom:32px">Completaste las 3 misiones. Estas son las habilidades que demostraste:</p>
+
+    <div class="score-circle">
+      <div class="score-num" id="final-xp">0</div>
+      <div class="score-label">XP TOTAL</div>
+    </div>
+
+    <div class="achievements" id="achievements-list"></div>
+
+    <div style="text-align:left;margin-bottom:24px">
+      <p style="font-size:14px;color:var(--text-muted);text-align:center;margin-bottom:16px">Claves que aprendiste hoy:</p>
+      <div class="tip-grid">
+        <div class="tip-card">
+          <div class="tip-icon">🏗️</div>
+          <div class="tip-text"><strong>Prompts con estructura</strong> dan mejores resultados que pedidos vagos.</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">🎯</div>
+          <div class="tip-text">Incluí <strong>contexto, tarea, formato y restricciones</strong> en tus instrucciones.</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">🔐</div>
+          <div class="tip-text"><strong>Nunca compartas</strong> datos personales, contraseñas ni información de tu familia.</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">🤖</div>
+          <div class="tip-text">La IA responde según lo que le pedís. <strong>Vos sos quien guía</strong> la conversación.</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="restart()">↺ Jugar de nuevo</button>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────
+let xp = 0;
+let m2Current = 0;
+let m2Answers = {};
+let m2Score = 0;
+let m3Placements = {};
+let draggingId = null;
+let m1Selected = [];
+
+// ─── XP SYSTEM ───────────────────────────
+function addXP(amount, label) {
+  xp = Math.min(300, xp + amount);
+  document.getElementById('xp-num').textContent = xp;
+  document.getElementById('xp-fill').style.width = (xp / 300 * 100) + '%';
+  showToast('+' + amount + ' XP', label);
+}
+
+function showToast(text, sub) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-text').textContent = text;
+  document.getElementById('toast-sub').textContent = sub;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => { s.style.display = 'none'; s.classList.remove('active','active-block'); });
+  const s = document.getElementById('screen-' + id);
+  if (id === 'intro' || id === 'final') {
+    s.style.display = 'flex';
+    s.classList.add('active');
+  } else {
+    s.style.display = 'block';
+    s.classList.add('active-block');
+  }
+}
+
+function startGame() {
+  document.getElementById('hud').classList.add('visible');
+  showScreen('m1');
+  initM1();
+}
+
+function restart() {
+  xp = 0; m2Current = 0; m2Answers = {}; m2Score = 0; m3Placements = {}; m1Selected = [];
+  document.getElementById('xp-num').textContent = 0;
+  document.getElementById('xp-fill').style.width = '0%';
+  document.getElementById('hud').classList.remove('visible');
+  showScreen('intro');
+}
+
+// ══════════════════════════════════════════
+// MISSION 1
+// ══════════════════════════════════════════
+const ingredients = [
+  {
+    id: 'context', type: 'context',
+    icon: '🧩', name: 'Contexto',
+    hint: 'Para quién es y cuál es la situación',
+    fragment: 'Soy docente de 3º grado y necesito un recurso para niños de 8 años.',
+    color: 'var(--purple)'
+  },
+  {
+    id: 'task', type: 'task',
+    icon: '📝', name: 'Tarea específica',
+    hint: '¿Qué querés que haga la IA exactamente?',
+    fragment: 'Escribí una historia corta de aventuras.',
+    color: 'var(--teal)'
+  },
+  {
+    id: 'format', type: 'format',
+    icon: '📋', name: 'Formato de salida',
+    hint: '¿Cómo debe estar organizada la respuesta?',
+    fragment: 'Usá párrafos cortos de 2-3 oraciones.',
+    color: 'var(--amber)'
+  },
+  {
+    id: 'example', type: 'example',
+    icon: '💡', name: 'Ejemplo o referencia',
+    hint: 'Mostrá cómo debería ser el resultado',
+    fragment: 'El tono debe ser similar a las aventuras de Martina y el dragón.',
+    color: 'var(--coral)'
+  },
+  {
+    id: 'restriction', type: 'restriction',
+    icon: '🚫', name: 'Restricción',
+    hint: '¿Qué NO debe incluir la respuesta?',
+    fragment: 'Sin mencionar violencia ni situaciones de peligro real.',
+    color: 'var(--green)'
+  },
+  {
+    id: 'vague', type: 'vague',
+    icon: '❓', name: 'Solo la tarea (vago)',
+    hint: 'Instrucción sin detalles ni contexto',
+    fragment: 'Escribí una historia.',
+    color: 'var(--text-muted)'
+  }
+];
+
+function initM1() {
+  document.getElementById('hud-mission').textContent = 'Misión 1 — Construye tu Prompt';
+  m1Selected = [];
+  const grid = document.getElementById('ingredients-grid');
+  grid.innerHTML = '';
+  ingredients.forEach(ing => {
+    const el = document.createElement('div');
+    el.className = 'ingredient';
+    el.id = 'ing-' + ing.id;
+    el.innerHTML = `<div class="ing-icon">${ing.icon}</div><div class="ing-name">${ing.name}</div><div class="ing-hint">${ing.hint}</div>`;
+    el.onclick = () => toggleIngredient(ing.id);
+    grid.appendChild(el);
+  });
+  updatePromptPreview();
+}
+
+function toggleIngredient(id) {
+  const idx = m1Selected.indexOf(id);
+  if (idx === -1) m1Selected.push(id);
+  else m1Selected.splice(idx, 1);
+  document.getElementById('ing-' + id).classList.toggle('selected', m1Selected.includes(id));
+  updatePromptPreview();
+}
+
+function updatePromptPreview() {
+  const preview = document.getElementById('prompt-preview');
+  const orderedTypes = ['context','task','format','example','restriction','vague'];
+  const selected = orderedTypes.filter(t => m1Selected.includes(t)).map(t => ingredients.find(i=>i.id===t));
+
+  if (selected.length === 0) {
+    preview.innerHTML = '<span style="color:var(--text-dim)">Seleccioná ingredientes para construir tu prompt...</span>';
+    updateQuality(0);
+    return;
+  }
+
+  let html = '';
+  selected.forEach((ing, i) => {
+    html += `<span class="part ${ing.type}" style="color:${ing.color}">${ing.fragment}</span>`;
+    if (i < selected.length - 1) html += ' ';
+  });
+  html += '<span class="cursor"></span>';
+  preview.innerHTML = html;
+
+  // Calculate quality
+  const goodTypes = ['context','task','format','example','restriction'];
+  const goodSelected = m1Selected.filter(id => goodTypes.includes(id));
+  const hasVague = m1Selected.includes('vague');
+  let score = goodSelected.length * 20;
+  if (hasVague) score = Math.max(0, score - 30);
+  if (hasVague && goodSelected.length === 0) score = 5;
+  updateQuality(score);
+}
+
+function updateQuality(score) {
+  const fill = document.getElementById('quality-fill');
+  const stars = document.getElementById('quality-stars');
+  fill.style.width = score + '%';
+
+  if (score < 20) { fill.style.background = 'var(--coral)'; }
+  else if (score < 60) { fill.style.background = 'var(--amber)'; }
+  else { fill.style.background = 'var(--teal)'; }
+
+  const starCount = Math.min(5, Math.ceil(score / 20));
+  stars.textContent = '★'.repeat(starCount) + '☆'.repeat(5 - starCount);
+}
+
+function finishM1() {
+  const goodTypes = ['context','task','format','example','restriction'];
+  const goodSelected = m1Selected.filter(id => goodTypes.includes(id));
+  const hasVague = m1Selected.includes('vague');
+
+  let earnedXP = goodSelected.length * 10;
+  if (!hasVague) earnedXP += 10;
+  if (goodSelected.length >= 4) earnedXP += 20;
+
+  addXP(earnedXP, '¡Prompt construido!');
+  setTimeout(() => {
+    initM2();
+    showScreen('m2');
+  }, 800);
+}
+
+// ══════════════════════════════════════════
+// MISSION 2
+// ══════════════════════════════════════════
+const m2Questions = [
+  {
+    task: '🎨 TAREA: Pedir ayuda para un dibujo',
+    taskDesc: 'Un estudiante quiere que la IA le sugiera cómo mejorar su dibujo de un árbol.',
+    a: { text: 'Ayudame con mi dibujo.', isGood: false,
+      resultLabel: 'Resultado vago',
+      result: 'La IA no sabe de qué trata el dibujo, así que da consejos generales que no son útiles.' },
+    b: { text: 'Tengo un dibujo de un árbol con manzanas. Las hojas me quedaron chatas. ¿Qué técnicas puedo usar para darles volumen?', isGood: true,
+      resultLabel: '✓ Resultado preciso',
+      result: 'La IA entiende exactamente el problema y da 3 técnicas específicas para hojas con volumen.' }
+  },
+  {
+    task: '📚 TAREA: Buscar información para la clase',
+    taskDesc: 'Una estudiante necesita info sobre el agua para su clase de ciencias.',
+    a: { text: 'Contame todo sobre el agua.', isGood: false,
+      resultLabel: 'Resultado demasiado amplio',
+      result: 'La IA escribe 5 páginas sobre química, océanos, ríos, ecología... difícil de aprovechar.' },
+    b: { text: 'Necesito 3 datos curiosos sobre el ciclo del agua, explicados para niños de 10 años, en oraciones cortas.', isGood: true,
+      resultLabel: '✓ Resultado justo',
+      result: 'La IA entrega exactamente 3 datos curiosos, claros y adecuados para la edad indicada.' }
+  },
+  {
+    task: '✏️ TAREA: Corregir un texto propio',
+    taskDesc: 'Un alumno quiere mejorar un párrafo que escribió.',
+    a: { text: 'Corregí esto: "ayer fui al parque y vi muchos pajaros y era lindo y despues fui a casa"', isGood: false,
+      resultLabel: 'Resultado: solo corrección',
+      result: 'La IA arregla la ortografía, pero reescribe todo el texto perdiendo la voz del estudiante.' },
+    b: { text: 'Soy estudiante de 5to grado. Revisá la ortografía de este texto pero conservá mis propias palabras: "ayer fui al parque y vi muchos pajaros y era lindo y despues fui a casa"', isGood: true,
+      resultLabel: '✓ Resultado respetuoso',
+      result: 'La IA corrige solo los errores ortográficos y mantiene las palabras originales del estudiante.' }
+  },
+  {
+    task: '🤖 TAREA: Aprender sobre la IA',
+    taskDesc: 'Un grupo quiere entender cómo funciona una inteligencia artificial.',
+    a: { text: '¿Cómo funciona la inteligencia artificial?', isGood: false,
+      resultLabel: 'Respuesta muy técnica',
+      result: 'La IA da una respuesta con términos como "redes neuronales" y "backpropagation" que nadie entiende.' },
+    b: { text: 'Explicá en 5 oraciones simples cómo aprende una IA, usando una comparación con cómo aprende un niño en la escuela.', isGood: true,
+      resultLabel: '✓ Respuesta perfecta',
+      result: 'La IA compara su aprendizaje con "estudiar con muchos ejemplos", usando lenguaje simple y accesible.' }
+  }
+];
+
+function initM2() {
+  document.getElementById('hud-mission').textContent = 'Misión 2 — ¿Cuál Prompt Gana?';
+  m2Current = 0; m2Answers = {}; m2Score = 0;
+  renderM2Question();
+}
+
+function renderM2Question() {
+  const q = m2Questions[m2Current];
+  document.getElementById('m2-q-num').textContent = m2Current + 1;
+  document.getElementById('m2-task-chip').textContent = q.task.split(':')[0];
+  document.getElementById('m2-task-desc').textContent = q.taskDesc;
+  document.getElementById('pa-text').textContent = q.a.text;
+  document.getElementById('pb-text').textContent = q.b.text;
+
+  // Reset state
+  ['card-a','card-b'].forEach(id => {
+    document.getElementById(id).className = 'prompt-card';
+  });
+  ['pa-result','pb-result'].forEach(id => {
+    document.getElementById(id).classList.remove('show');
+  });
+  document.getElementById('m2-feedback').classList.remove('show');
+  document.getElementById('m2-btn').classList.remove('show');
+
+  const answered = m2Answers[m2Current];
+  if (answered) revealM2Answer(answered, false);
+}
+
+function m2Pick(choice) {
+  if (m2Answers[m2Current] !== undefined) return;
+  m2Answers[m2Current] = choice;
+  revealM2Answer(choice, true);
+}
+
+function revealM2Answer(choice, addPoints) {
+  const q = m2Questions[m2Current];
+  const aGood = !q.a.isGood ? false : true;
+  // A is always bad, B is always good in our data
+  const correct = (choice === 'b');
+
+  // Style cards
+  document.getElementById('card-a').className = 'prompt-card revealed-bad';
+  document.getElementById('card-b').className = 'prompt-card revealed-good';
+
+  // Show results
+  document.getElementById('pa-label').className = 'result-label bad';
+  document.getElementById('pa-label').textContent = q.a.resultLabel;
+  document.getElementById('pa-result-text').textContent = q.a.result;
+  document.getElementById('pa-result').classList.add('show');
+
+  document.getElementById('pb-label').className = 'result-label good';
+  document.getElementById('pb-label').textContent = q.b.resultLabel;
+  document.getElementById('pb-result-text').textContent = q.b.result;
+  document.getElementById('pb-result').classList.add('show');
+
+  // Feedback
+  const fb = document.getElementById('m2-feedback');
+  document.getElementById('fb-icon').textContent = correct ? '🎯' : '💡';
+  document.getElementById('fb-title').textContent = correct ? '¡Correcto! Sabés elegir bien.' : 'El Prompt B era mejor.';
+  document.getElementById('fb-text').textContent = correct
+    ? 'El Prompt B tiene más detalles: especifica la edad, pide un número concreto de resultados y define el tono. Eso guía mejor a la IA.'
+    : 'El Prompt B es más específico y detallado. Cuanto más claro le explicás qué necesitás, mejor resultado te da la IA.';
+  fb.classList.add('show');
+
+  if (addPoints && correct) {
+    m2Score++;
+    addXP(25, '¡Elección correcta!');
+  }
+  document.getElementById('m2-btn').classList.add('show');
+}
+
+function m2Continue() {
+  if (m2Current < m2Questions.length - 1) {
+    m2Current++;
+    renderM2Question();
+    document.getElementById('m2-btn').classList.remove('show');
+  } else {
+    // Done with M2
+    addXP(20, '¡Misión 2 completada!');
+    setTimeout(() => {
+      initM3();
+      showScreen('m3');
+    }, 800);
+  }
+}
+
+function m2Prev() { if (m2Current > 0) { m2Current--; renderM2Question(); } }
+function m2Next() { if (m2Current < m2Questions.length - 1) { m2Current++; renderM2Question(); } }
+
+// ══════════════════════════════════════════
+// MISSION 3
+// ══════════════════════════════════════════
+const privacyItems = [
+  { id: 'p1', icon: '🎨', label: 'Mi color favorito', safe: true, reason: 'Es información personal anónima, no te identifica.' },
+  { id: 'p2', icon: '🏠', label: 'Mi dirección de casa', safe: false, reason: 'Tu dirección es información sensible. Nunca la compartas en internet.' },
+  { id: 'p3', icon: '📖', label: 'El tema de mi tarea', safe: true, reason: 'El tema escolar es información académica general, está bien compartirlo.' },
+  { id: 'p4', icon: '📱', label: 'El teléfono de mamá/papá', safe: false, reason: 'Los datos de contacto de tu familia son privados y no deben compartirse.' },
+  { id: 'p5', icon: '🌍', label: 'El país donde vivo', safe: true, reason: 'El país es información muy general y no te identifica individualmente.' },
+  { id: 'p6', icon: '🔑', label: 'Mi contraseña de email', safe: false, reason: 'Las contraseñas son secretas. Nunca se comparten, ni siquiera con una IA.' },
+  { id: 'p7', icon: '📚', label: 'Mi materia preferida', safe: true, reason: 'Es una preferencia personal sin datos de identificación.' },
+  { id: 'p8', icon: '📷', label: 'Una foto mía', safe: false, reason: 'Las fotos personales son información biométrica sensible.' },
+  { id: 'p9', icon: '🎮', label: 'Mi juego favorito', safe: true, reason: 'Es una preferencia de entretenimiento, completamente segura de compartir.' },
+  { id: 'p10', icon: '🏫', label: 'El nombre de mi escuela', safe: false, reason: 'El nombre de tu escuela puede usarse para localizarte. Mejor no compartirlo.' },
+  { id: 'p11', icon: '🤔', label: 'Una duda de matemáticas', safe: true, reason: 'Las preguntas educativas son exactamente para lo que sirve la IA.' },
+  { id: 'p12', icon: '🎂', label: 'Mi fecha de nacimiento exacta', safe: false, reason: 'La fecha de nacimiento exacta es un dato personal que puede usarse para identificarte.' },
+];
+
+function initM3() {
+  document.getElementById('hud-mission').textContent = 'Misión 3 — Agente de Privacidad';
+  m3Placements = {};
+  document.getElementById('placed-safe').innerHTML = '';
+  document.getElementById('placed-danger').innerHTML = '';
+
+  const pool = document.getElementById('chips-pool');
+  pool.innerHTML = '';
+
+  privacyItems.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'info-chip';
+    el.id = 'chip-' + item.id;
+    el.draggable = true;
+    el.innerHTML = `<span>${item.icon}</span><span>${item.label}</span>`;
+    el.addEventListener('dragstart', e => { draggingId = item.id; el.classList.add('dragging'); });
+    el.addEventListener('dragend', e => { el.classList.remove('dragging'); });
+    // Also support click-to-toggle for mobile/non-drag
+    el.addEventListener('click', () => quickPlace(item.id));
+    pool.appendChild(el);
+  });
+}
+
+function quickPlace(id) {
+  const item = privacyItems.find(i => i.id === id);
+  if (!item) return;
+  const chip = document.getElementById('chip-' + id);
+  if (chip.classList.contains('placed')) return;
+
+  // Determine zone based on toggle logic: first click → safe, second (if already placed) → toggle
+  if (m3Placements[id]) {
+    // Already placed, remove
+    const zone = m3Placements[id];
+    const placed = document.getElementById('placed-' + zone).querySelector('[data-id="' + id + '"]');
+    if (placed) placed.remove();
+    delete m3Placements[id];
+    chip.classList.remove('placed');
+  } else {
+    // Place based on prompt hint — toggle between zones via double-click concept
+    // Single click: place in 'safe' by default, then on placed chip click to move to danger
+    placeChip(id, 'safe');
+  }
+}
+
+function onDragOver(e, zone) {
+  e.preventDefault();
+  document.getElementById('zone-' + zone).classList.add('drag-over-' + zone);
+}
+function onDragLeave(zone) {
+  document.getElementById('zone-' + zone).classList.remove('drag-over-safe', 'drag-over-danger');
+}
+function onDrop(e, zone) {
+  e.preventDefault();
+  document.getElementById('zone-' + zone).classList.remove('drag-over-safe', 'drag-over-danger');
+  if (draggingId) placeChip(draggingId, zone);
+}
+
+function placeChip(id, zone) {
+  const item = privacyItems.find(i => i.id === id);
+  const chip = document.getElementById('chip-' + id);
+
+  // Remove from previous zone if placed
+  if (m3Placements[id]) {
+    const prev = document.getElementById('placed-' + m3Placements[id]).querySelector('[data-id="' + id + '"]');
+    if (prev) prev.remove();
+  }
+
+  m3Placements[id] = zone;
+  chip.classList.add('placed');
+
+  const placed = document.createElement('div');
+  placed.className = 'placed-chip';
+  placed.setAttribute('data-id', id);
+  placed.innerHTML = `<span>${item.icon}</span><span style="font-size:12px">${item.label}</span>`;
+  placed.title = 'Clic para quitar';
+  placed.addEventListener('click', () => {
+    placed.remove();
+    delete m3Placements[id];
+    chip.classList.remove('placed');
+  });
+
+  document.getElementById('placed-' + zone).appendChild(placed);
+}
+
+function checkM3() {
+  let correct = 0;
+  const total = Object.keys(m3Placements).length;
+
+  if (total < 4) {
+    showToast('⚠ Clasificá más tarjetas', 'Al menos 4 para verificar');
+    return;
+  }
+
+  // Evaluate
+  Object.entries(m3Placements).forEach(([id, zone]) => {
+    const item = privacyItems.find(i => i.id === id);
+    const isCorrect = (item.safe && zone === 'safe') || (!item.safe && zone === 'danger');
+    const placedEl = document.getElementById('placed-' + zone).querySelector('[data-id="' + id + '"]');
+    if (placedEl) {
+      placedEl.classList.add(isCorrect ? 'correct' : 'incorrect');
+      placedEl.title = item.reason;
+      if (!isCorrect) {
+        placedEl.innerHTML += ` <span style="color:var(--coral);font-size:11px">← ${item.safe ? 'Seguro' : 'Privado'}</span>`;
+      }
+      if (isCorrect) correct++;
+    }
+  });
+
+  const earnedXP = correct * 8;
+  addXP(earnedXP + 20, `${correct}/${total} correctas`);
+
+  setTimeout(() => {
+    showFinal(correct, total);
+  }, 1800);
+}
+
+function showFinal(m3Correct, m3Total) {
+  document.getElementById('final-xp').textContent = xp;
+  document.getElementById('hud-mission').textContent = '¡Completado!';
+
+  const achievements = [];
+  if (m1Selected.filter(id => ['context','task','format','example','restriction'].includes(id)).length >= 4)
+    achievements.push({ icon: '🏗️', title: 'Maestro del Prompt', desc: 'Construiste un prompt completo' });
+  if (m2Score >= 3)
+    achievements.push({ icon: '⚖️', title: 'Ojo Experto', desc: `${m2Score}/4 comparaciones correctas` });
+  if (m3Correct >= Math.floor(m3Total * 0.8))
+    achievements.push({ icon: '🔐', title: 'Guardián Digital', desc: 'Clasificaste bien la privacidad' });
+  achievements.push({ icon: '🤖', title: 'Agente IA', desc: 'Completaste las 3 misiones' });
+
+  const list = document.getElementById('achievements-list');
+  list.innerHTML = '';
+  achievements.forEach((a, i) => {
+    const el = document.createElement('div');
+    el.className = 'achievement';
+    el.style.animationDelay = (i * 0.15) + 's';
+    el.innerHTML = `<div class="ach-icon">${a.icon}</div><div class="ach-title">${a.title}</div><div class="ach-desc">${a.desc}</div>`;
+    list.appendChild(el);
+  });
+
+  showScreen('final');
+}
+</script>
+</body>
+</html>
